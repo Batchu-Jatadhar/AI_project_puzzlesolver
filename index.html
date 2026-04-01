@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>8-Puzzle Solver — Algorithm Race</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<!-- Ambient background orbs -->
+<div class="bg-orbs" aria-hidden="true">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="orb orb-4"></div>
+</div>
+
+<!-- ══════════════ HEADER ══════════════ -->
+<header class="site-header glass">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon-wrap">
+        <div class="logo-tiles">
+          <span>8</span><span>P</span><span>Z</span>
+        </div>
+      </div>
+      <div class="logo-text-wrap">
+        <span class="logo-title">8-Puzzle Solver</span>
+        <span class="logo-sub">Algorithm Race · Visual Analysis</span>
+      </div>
+    </div>
+    <div class="header-badges">
+      <span class="hbadge bfs-color">BFS</span>
+      <span class="hbadge dfs-color">DFS</span>
+      <span class="hbadge astar-color">A*</span>
+      <span class="hbadge glass-badge">Glassmorphism UI</span>
+    </div>
+  </div>
+</header>
+
+<!-- ══════════════ MAIN ══════════════ -->
+<main class="main-layout">
+
+  <!-- ── SETUP PANEL ── -->
+  <section class="setup-section">
+
+    <!-- Puzzle Input -->
+    <div class="glass-card setup-card">
+      <div class="card-label">PUZZLE INPUT</div>
+      <p class="card-hint">Enter digits 0–8, where <strong>0</strong> is the blank tile.</p>
+
+      <div class="puzzle-input-grid" id="inputGrid"></div>
+
+      <div class="setup-actions">
+        <button class="btn btn-glass" id="btnRandom">🎲 Random</button>
+        <button class="btn btn-glass" id="btnReset">↺ Reset</button>
+        <button class="btn btn-glass" id="btnSetEasy">Easy</button>
+        <button class="btn btn-glass" id="btnSetHard">Hard</button>
+      </div>
+
+      <div id="solvabilityMsg" class="status-msg hidden"></div>
+    </div>
+
+    <!-- Race Config -->
+    <div class="glass-card config-card">
+      <div class="card-label">RACE CONFIG</div>
+
+      <div class="config-row">
+        <span class="config-label">A* Heuristic</span>
+        <div class="toggle-group" id="heuristicToggle">
+          <button class="toggle-btn active" data-val="manhattan">Manhattan</button>
+          <button class="toggle-btn" data-val="misplaced">Misplaced</button>
+        </div>
+      </div>
+
+      <div class="config-row">
+        <span class="config-label">Playback Speed</span>
+        <div class="toggle-group" id="speedToggle">
+          <button class="toggle-btn" data-val="800">Slow</button>
+          <button class="toggle-btn active" data-val="400">Normal</button>
+          <button class="toggle-btn" data-val="150">Fast</button>
+          <button class="toggle-btn" data-val="50">Turbo</button>
+        </div>
+      </div>
+
+      <button class="btn btn-race" id="btnRace">
+        <span class="race-icon">🏁</span>
+        <span>START RACE</span>
+      </button>
+
+      <button class="btn btn-glass btn-sm-full" id="btnStopRace" style="display:none">
+        ⏹ Stop Race
+      </button>
+    </div>
+
+    <!-- Live Stats during race -->
+    <div class="glass-card stats-card" id="liveStatsCard">
+      <div class="card-label">LIVE STATS</div>
+      <div class="live-stats-grid">
+
+        <div class="live-algo-stat" id="stat-bfs">
+          <div class="live-algo-header bfs-color">
+            <span class="live-algo-name">BFS</span>
+            <span class="live-status-dot" id="dot-bfs"></span>
+          </div>
+          <div class="live-nums">
+            <div class="live-num-box">
+              <div class="live-num-label">Nodes</div>
+              <div class="live-num-val" id="nodes-bfs">—</div>
+            </div>
+            <div class="live-num-box">
+              <div class="live-num-label">Moves</div>
+              <div class="live-num-val" id="moves-bfs">—</div>
+            </div>
+            <div class="live-num-box">
+              <div class="live-num-label">Time (ms)</div>
+              <div class="live-num-val" id="time-bfs">—</div>
+            </div>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar bfs-bar" id="progress-bfs" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="live-algo-stat" id="stat-dfs">
+          <div class="live-algo-header dfs-color">
+            <span class="live-algo-name">DFS</span>
+            <span class="live-status-dot" id="dot-dfs"></span>
+          </div>
+          <div class="live-nums">
+            <div class="live-num-box">
+              <div class="live-num-label">Nodes</div>
+              <div class="live-num-val" id="nodes-dfs">—</div>
+            </div>
+            <div class="live-num-box">
+              <div class="live-num-label">Moves</div>
+              <div class="live-num-val" id="moves-dfs">—</div>
+            </div>
+            <div class="live-num-box">
+              <div class="live-num-label">Time (ms)</div>
+              <div class="live-num-val" id="time-dfs">—</div>
+            </div>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar dfs-bar" id="progress-dfs" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="live-algo-stat" id="stat-astar">
+          <div class="live-algo-header astar-color">
+            <span class="live-algo-name">A*</span>
+            <span class="live-status-dot" id="dot-astar"></span>
+          </div>
+          <div class="live-nums">
+            <div class="live-num-box">
+              <div class="live-num-label">Nodes</div>
+              <div class="live-num-val" id="nodes-astar">—</div>
+            </div>
+            <div class="live-num-box">
+              <div class="live-num-label">Moves</div>
+              <div class="live-num-val" id="moves-astar">—</div>
+            </div>
+            <div class="live-num-box">
+              <div class="live-num-label">Time (ms)</div>
+              <div class="live-num-val" id="time-astar">—</div>
+            </div>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar astar-bar" id="progress-astar" style="width:0%"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <div id="raceWinner" class="race-winner hidden"></div>
+    </div>
+
+  </section>
+
+  <!-- ── RACE BOARDS ── -->
+  <section class="race-section" id="raceSection">
+    <div class="race-boards">
+
+      <!-- BFS Board -->
+      <div class="race-board glass-card" id="board-bfs">
+        <div class="board-header">
+          <div class="board-algo-badge bfs-color">BFS</div>
+          <div class="board-algo-name">Breadth-First Search</div>
+          <div class="board-step-label" id="step-label-bfs">—</div>
+        </div>
+        <div class="board-grid" id="grid-bfs"></div>
+        <div class="board-heuristic" id="h-bfs"></div>
+        <!-- Node pulse -->
+        <div class="node-pulse-wrap">
+          <div class="node-pulse bfs-pulse" id="pulse-bfs"></div>
+          <span class="node-pulse-label">exploring</span>
+        </div>
+      </div>
+
+      <!-- DFS Board -->
+      <div class="race-board glass-card" id="board-dfs">
+        <div class="board-header">
+          <div class="board-algo-badge dfs-color">DFS</div>
+          <div class="board-algo-name">Depth-First Search</div>
+          <div class="board-step-label" id="step-label-dfs">—</div>
+        </div>
+        <div class="board-grid" id="grid-dfs"></div>
+        <div class="board-heuristic" id="h-dfs"></div>
+        <div class="node-pulse-wrap">
+          <div class="node-pulse dfs-pulse" id="pulse-dfs"></div>
+          <span class="node-pulse-label">exploring</span>
+        </div>
+      </div>
+
+      <!-- A* Board -->
+      <div class="race-board glass-card" id="board-astar">
+        <div class="board-header">
+          <div class="board-algo-badge astar-color">A*</div>
+          <div class="board-algo-name">A* Search</div>
+          <div class="board-step-label" id="step-label-astar">—</div>
+        </div>
+        <div class="board-grid" id="grid-astar"></div>
+        <div class="board-heuristic" id="h-astar"></div>
+        <div class="node-pulse-wrap">
+          <div class="node-pulse astar-pulse" id="pulse-astar"></div>
+          <span class="node-pulse-label">exploring</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── CHARTS SECTION ── -->
+  <section class="charts-section glass-card" id="chartsSection" style="display:none">
+    <div class="card-label">PERFORMANCE ANALYSIS</div>
+
+    <div class="charts-grid">
+      <div class="chart-wrap">
+        <div class="chart-title">Nodes Explored</div>
+        <canvas id="chartNodes" height="200"></canvas>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-title">Solution Moves</div>
+        <canvas id="chartMoves" height="200"></canvas>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-title">Time Taken (ms)</div>
+        <canvas id="chartTime" height="200"></canvas>
+      </div>
+    </div>
+
+    <div class="verdict-box" id="verdictBox"></div>
+  </section>
+
+  <!-- ── PSEUDOCODE + EDUCATION ── -->
+  <section class="edu-section">
+    <div class="glass-card edu-card-full">
+      <div class="card-label">ALGORITHM PSEUDOCODE & CONCEPTS</div>
+
+      <div class="edu-tabs">
+        <button class="edu-tab active" data-tab="bfs-tab">BFS</button>
+        <button class="edu-tab" data-tab="dfs-tab">DFS</button>
+        <button class="edu-tab" data-tab="astar-tab">A*</button>
+        <button class="edu-tab" data-tab="concepts-tab">Concepts</button>
+      </div>
+
+      <div class="edu-tab-content active" id="bfs-tab">
+        <div class="pseudo-grid">
+          <div class="pseudo-block">
+            <div class="pseudo-title bfs-color">BFS — Breadth-First Search</div>
+            <pre class="pseudo-code">
+function BFS(start, goal):
+  queue ← [start]
+  visited ← {start}
+  parent ← {start: null}
+
+  while queue not empty:
+    state ← queue.dequeue()  ← FIFO
+
+    if state == goal:
+      return reconstruct_path(parent, state)
+
+    for each neighbor of state:
+      if neighbor not in visited:
+        visited.add(neighbor)
+        parent[neighbor] = state
+        queue.enqueue(neighbor)
+
+  return "No solution"
+            </pre>
+          </div>
+          <div class="concept-block">
+            <div class="concept-icon">🌊</div>
+            <h3>How BFS Works</h3>
+            <p>BFS explores the puzzle state space like expanding ripples in water — all states at distance 1, then distance 2, and so on. It uses a <strong>FIFO queue</strong>, meaning the first state added is the first explored.</p>
+            <div class="prop-list">
+              <div class="prop-row"><span class="prop-key">Optimal?</span><span class="prop-val yes">✔ Yes — always shortest path</span></div>
+              <div class="prop-row"><span class="prop-key">Complete?</span><span class="prop-val yes">✔ Yes — always finds solution</span></div>
+              <div class="prop-row"><span class="prop-key">Memory</span><span class="prop-val bad">✖ High — stores all frontier states</span></div>
+              <div class="prop-row"><span class="prop-key">Speed</span><span class="prop-val mid">~ Slow on hard puzzles</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="edu-tab-content" id="dfs-tab">
+        <div class="pseudo-grid">
+          <div class="pseudo-block">
+            <div class="pseudo-title dfs-color">DFS — Depth-First Search</div>
+            <pre class="pseudo-code">
+function DFS(start, goal, maxDepth):
+  stack ← [(start, depth=0, path=[start])]
+  visited ← {}
+
+  while stack not empty:
+    state, depth, path ← stack.pop()  ← LIFO
+
+    if state in visited: continue
+    visited.add(state)
+
+    if state == goal:
+      return path
+
+    if depth &lt; maxDepth:
+      for each neighbor of state:
+        if neighbor not in visited:
+          stack.push((neighbor, depth+1,
+                      path + [neighbor]))
+
+  return "No solution within depth limit"
+            </pre>
+          </div>
+          <div class="concept-block">
+            <div class="concept-icon">🏔️</div>
+            <h3>How DFS Works</h3>
+            <p>DFS dives as deep as possible before backtracking. It uses a <strong>LIFO stack</strong>, always exploring the most recently discovered state first. A depth limit of 30 prevents infinite loops.</p>
+            <div class="prop-list">
+              <div class="prop-row"><span class="prop-key">Optimal?</span><span class="prop-val bad">✖ No — may find long path</span></div>
+              <div class="prop-row"><span class="prop-key">Complete?</span><span class="prop-val mid">~ Only with depth limit</span></div>
+              <div class="prop-row"><span class="prop-key">Memory</span><span class="prop-val yes">✔ Low — only stores one path</span></div>
+              <div class="prop-row"><span class="prop-key">Speed</span><span class="prop-val mid">~ Fast but unpredictable</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="edu-tab-content" id="astar-tab">
+        <div class="pseudo-grid">
+          <div class="pseudo-block">
+            <div class="pseudo-title astar-color">A* — Informed Search</div>
+            <pre class="pseudo-code">
+function AStar(start, goal, heuristic):
+  openList ← MinHeap()
+  openList.push(start, f = h(start))
+  gScore ← {start: 0}
+
+  while openList not empty:
+    current ← openList.pop_min()  ← lowest f
+
+    if current == goal:
+      return reconstruct_path(current)
+
+    for each neighbor of current:
+      tentative_g = gScore[current] + 1
+
+      if tentative_g &lt; gScore[neighbor]:
+        gScore[neighbor] = tentative_g
+        f = tentative_g + h(neighbor)
+        openList.push(neighbor, f)
+
+  return "No solution"
+
+// f(n) = g(n) + h(n)
+// g(n) = cost from start to n
+// h(n) = heuristic estimate to goal
+            </pre>
+          </div>
+          <div class="concept-block">
+            <div class="concept-icon">🎯</div>
+            <h3>How A* Works</h3>
+            <p>A* combines the cost already paid (g) with an estimate of future cost (h). It always picks the most <em>promising</em> state — guided toward the goal intelligently.</p>
+            <div class="prop-list">
+              <div class="prop-row"><span class="prop-key">Optimal?</span><span class="prop-val yes">✔ Yes — with admissible heuristic</span></div>
+              <div class="prop-row"><span class="prop-key">Complete?</span><span class="prop-val yes">✔ Yes</span></div>
+              <div class="prop-row"><span class="prop-key">Memory</span><span class="prop-val mid">~ Moderate</span></div>
+              <div class="prop-row"><span class="prop-key">Speed</span><span class="prop-val yes">✔ Fast — guided by heuristic</span></div>
+            </div>
+            <div class="heuristic-compare">
+              <div class="h-box">
+                <div class="h-name">Manhattan Distance</div>
+                <div class="h-desc">Sum of row+col distances each tile must travel. Stronger — considers how far out of place.</div>
+              </div>
+              <div class="h-box">
+                <div class="h-name">Misplaced Tiles</div>
+                <div class="h-desc">Count of tiles not in goal position. Simpler — only checks if wrong, not how wrong.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="edu-tab-content" id="concepts-tab">
+        <div class="concepts-grid">
+          <div class="concept-item">
+            <div class="concept-icon">🌐</div>
+            <h3>State Space</h3>
+            <p>The set of all possible tile configurations. The 8-puzzle has <strong>9! = 362,880</strong> possible states, exactly half of which are reachable from any given start. Solving = finding a path through this space from start → goal.</p>
+          </div>
+          <div class="concept-item">
+            <div class="concept-icon">🔢</div>
+            <h3>Solvability</h3>
+            <p>A puzzle is solvable if the number of <strong>inversions</strong> is even. An inversion is any pair of tiles (a, b) where a appears before b but a > b. If odd inversions → unsolvable.</p>
+          </div>
+          <div class="concept-item">
+            <div class="concept-icon">🧭</div>
+            <h3>Heuristics</h3>
+            <p>A heuristic is an <strong>educated guess</strong> of remaining cost. For A* to find the optimal solution, the heuristic must be <em>admissible</em> — never overestimate. Both Manhattan and Misplaced Tiles satisfy this.</p>
+          </div>
+          <div class="concept-item">
+            <div class="concept-icon">⚖️</div>
+            <h3>Trade-offs</h3>
+            <p>BFS = optimal + memory-heavy. DFS = memory-light + non-optimal. A* = best of both worlds with the right heuristic. The race visualizes these trade-offs live!</p>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end edu-card-full -->
+  </section>
+
+</main>
+
+<footer class="site-footer glass">
+  <p>8-Puzzle Solver v2 · Algorithm Race Edition · Pure HTML · CSS · JavaScript</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
